@@ -16,8 +16,14 @@
 package com.android.gamespace
 
 import android.app.Application
+import com.android.gamespace.utils.BypassCharging
 
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp(Application::class)
-class GameSpace : Hilt_GameSpace()
+class GameSpace : Hilt_GameSpace() {
+    override fun onCreate() {
+        super.onCreate()
+        BypassCharging.get(this).recover()
+    }
+}

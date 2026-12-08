@@ -61,6 +61,7 @@ class ScreenUtils @Inject constructor(private val context: Context) {
     val recorder: IRemoteRecording? get() = remoteRecording
 
     private var isGestureLocked = false
+    private var legacyBypassActive = false
 
     fun bind() {
         isRecorderBound = context.bindServiceAsUser(Intent().apply {
@@ -78,6 +79,7 @@ class ScreenUtils @Inject constructor(private val context: Context) {
     }
 
     fun unbind() {
+        bypassCharge(false)
         wakelock?.takeIf { it.isHeld }?.release()
         if (isRecorderBound) {
             context.unbindService(recorderConnection)
@@ -88,7 +90,6 @@ class ScreenUtils @Inject constructor(private val context: Context) {
                     "lock_gesture_status", 0)
             isGestureLocked = false
         }
-        bypassCharge(false)
     }
 
     fun takeScreenshot(onComplete: ((Uri?) -> Unit)? = null) {
@@ -126,6 +127,11 @@ class ScreenUtils @Inject constructor(private val context: Context) {
     }
 
     fun bypassCharge(enable: Boolean) {
+        val bypass = BypassCharging.get(context)
+        if (bypass.isConfigured) {
+            bypass.setSessionActive(enable)
+            return
+        }
         val bypassEnabledByUser = Settings.System.getIntForUser(
             context.contentResolver, "smart_charge_by_user", 0,
             UserHandle.USER_CURRENT
@@ -135,7 +141,9 @@ class ScreenUtils @Inject constructor(private val context: Context) {
             UserHandle.USER_CURRENT
         ) == 1
 
-        if (!autoBypassEnabled) return
+        if (enable && !autoBypassEnabled) return
+        if (!enable && !autoBypassEnabled && !legacyBypassActive) return
+        legacyBypassActive = enable
 
         SystemProperties.set(
             "persist.sys.battery_health_bypass_enabled",

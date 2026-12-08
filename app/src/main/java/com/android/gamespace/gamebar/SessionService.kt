@@ -142,6 +142,7 @@ class SessionService : Hilt_SessionService() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        screenUtils.bypassCharge(false)
         if (isBarConnected) {
             gameBar.onGameLeave()
             unbindService(gameBarConnection)
